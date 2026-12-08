@@ -139,9 +139,14 @@ from `SB1` columns `E:F`, `K:L`, and `Q:R`.
 The sign-off names and titles are fixed text-box content in the source report:
 Jocelyn Lee Jia Min / Lab Engineer and Ken Lee / Managing Director.
 
-The cover lists EPA 6010D while the page-4 sample title says EPA 6010C. The
-renderer preserves both source artifacts exactly: the cover standard comes
-from `CV1`, and the page-4 section title follows the sample PDF.
+The cover lists EPA 6010D while the page-4 sample title says EPA 6010C, as
+does `TR1!A93` in `SampleInput.xlsx`. At the client's request the exported
+report now reads `6. 12 Metallic Analysis (EPA 3051A & EPA 6010D)` on every
+report, in agreement with the cover: `src/rak-report-pdf.js` clears the
+reference page's heading and draws `METALS_HEADING` in its place, bold 9.48pt
+at the reference's own left edge. The heading is fixed text, not read from
+`TR1`, so a workbook whose `A93` still says 6010C exports as 6010D too. The
+cover standard still comes from `CV1`.
 
 ## 7. Page 5 — appendix
 

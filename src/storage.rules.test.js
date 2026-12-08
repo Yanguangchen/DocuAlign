@@ -86,8 +86,11 @@ describe("DocuAlign Cloud Storage rules", () => {
   });
 
   it("includes the signed-in account that saved a report but could not upload photographs", () => {
-    expect(storageStaffEmails).toContain("woonzile888@gmail.com");
-    expect(cubeSyncEmails).toContain("woonzile888@gmail.com");
+    // The deployed master rules list this account as woonzile8888@gmail.com.
+    // A three-8 spelling was once added to storage.rules alone, and the
+    // mirror above is what caught it once firestore.rules dropped it.
+    expect(storageStaffEmails).toContain("woonzile8888@gmail.com");
+    expect(cubeSyncEmails).toContain("woonzile8888@gmail.com");
   });
 
   it("gates DocuAlign photo writes on isDocuAlignStaff, not WorkGrid isActiveUser", () => {

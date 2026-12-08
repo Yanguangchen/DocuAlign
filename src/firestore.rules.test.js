@@ -81,17 +81,6 @@ describeWithEmulator("DocuAlign Firestore rules", () => {
     await assertSucceeds(setDoc(report, { status: "draft" }));
   });
 
-  it("grants DocuAlign access to the signed-in staff account woonzile888@gmail.com", async () => {
-    const context = testEnvironment.authenticatedContext("signed-in-staff", {
-      email: "woonzile888@gmail.com",
-      email_verified: true,
-    });
-    const report = doc(context.firestore(), "docuAlignReports", "access-probe");
-
-    await assertSucceeds(getDoc(report));
-    await assertSucceeds(setDoc(report, { status: "draft" }));
-  });
-
   it("denies an authenticated user outside the CubeSync allowlist", async () => {
     const context = testEnvironment.authenticatedContext("outside-user", {
       email: "outside@example.com",
@@ -196,12 +185,16 @@ describeWithEmulator("DocuAlign Firestore rules", () => {
       );
     });
 
-    it("denies customer display fields, including null keys sent by older clients", async () => {
+    // reportTitle, clientName and jobRef are optional public display fields:
+    // workbook cover values the sender chose to publish, never derived PII.
+    // `isNullOrShortStr` accepts each absent, null, or as a string of at most
+    // 200 characters, and nothing else.
+    it("allows display fields that are null, as older clients send them, or short strings", async () => {
       const context = testEnvironment.authenticatedContext("staff", {
         email: "ken@rakmat.com.sg",
         email_verified: true,
       });
-      await assertFails(
+      await assertSucceeds(
         setDoc(
           doc(context.firestore(), SHARES, TOKEN),
           sharePayload({
@@ -211,6 +204,39 @@ describeWithEmulator("DocuAlign Firestore rules", () => {
           }),
         ),
       );
+      // A second write to the same token would be an update, which shares
+      // never allow, so the short-string case publishes under its own token.
+      await assertSucceeds(
+        setDoc(
+          doc(context.firestore(), SHARES, "Zy9xWvUt8sRqPoNm7lKjIhGf6eDcBa54"),
+          sharePayload({
+            reportTitle: "Sand Quality Test Report",
+            clientName: "x".repeat(200),
+            jobRef: "X-2026-522-2",
+          }),
+        ),
+      );
+    });
+
+    it("denies display fields that are oversized or not strings", async () => {
+      const context = testEnvironment.authenticatedContext("staff", {
+        email: "ken@rakmat.com.sg",
+        email_verified: true,
+      });
+      for (const field of ["reportTitle", "clientName", "jobRef"]) {
+        await assertFails(
+          setDoc(
+            doc(context.firestore(), SHARES, TOKEN),
+            sharePayload({ [field]: "x".repeat(201) }),
+          ),
+        );
+        await assertFails(
+          setDoc(
+            doc(context.firestore(), SHARES, TOKEN),
+            sharePayload({ [field]: 12345 }),
+          ),
+        );
+      }
     });
 
     it("denies oversized or non-string required fields", async () => {

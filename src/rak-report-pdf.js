@@ -97,6 +97,14 @@
     metalResult: Object.freeze([197.62, 369.88]),
   });
 
+  /**
+   * Page 4's section heading, naming the standards the metallic analysis is
+   * certified to. The reference page still reads `EPA 6010C`; the client
+   * certifies to `EPA 6010D` -- the revision the cover's test standards
+   * already list -- so every report draws this over the copied heading.
+   */
+  const METALS_HEADING = "6. 12 Metallic Analysis (EPA 3051A & EPA 6010D)";
+
   function addHeaderJob(plan, report) {
     addWhiteout(plan, 475, 51.5, 85, 14);
     addText(plan, report.jobRef, 476.98, 53.49, { size: 8.52 });
@@ -292,6 +300,12 @@
   function pageFourPlan(report) {
     const plan = pagePlan();
     addHeaderJob(plan, report);
+    // The reference page titles this table with EPA 6010C; the current
+    // standard is 6010D. Measured from the reference: its heading's glyphs
+    // span 38.28..258.68 across and 114.31..123.79 down, between the
+    // letterhead (ending at 102.4) and the table's top rule (from 127.08).
+    addWhiteout(plan, 37, 112.5, 225, 14);
+    addText(plan, METALS_HEADING, 38.28, 113.22, { bold: true });
     const valueTops = Array.from({ length: 12 }, (_, index) => 143.72 + index * 14.52);
     report.metals.rows.forEach((row, index) => {
       addValue(plan, row.resultPpm, 276.29, valueTops.at(index), {
