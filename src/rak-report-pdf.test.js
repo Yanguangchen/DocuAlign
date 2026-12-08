@@ -251,6 +251,47 @@ describe("RAK sample-template PDF renderer", () => {
     );
   });
 
+  it("titles the metals table with its current standard, EPA 6010D", async () => {
+    const reports = await sampleReports();
+    const sample = reports.find((report) => report.groupIndex === 2);
+    // The client certifies the metallic analysis to EPA 6010D, which is the
+    // standard the cover's own list gives. The reference page's heading still
+    // reads 6010C, so page 4 clears it and draws the current one on every
+    // report rather than shipping the copied page's.
+    const heading = "6. 12 Metallic Analysis (EPA 3051A & EPA 6010D)";
+
+    const plan = globalThis.docuAlignRakReportPdf.buildOverlayPlan(sample);
+
+    // Drawn where the reference sets its own heading: same left edge, same
+    // bold 9.48pt face, measured the way every other overlay on the page is.
+    expect(plan[3].texts).toContainEqual(expect.objectContaining({
+      text: heading,
+      x: 38.28,
+      top: 113.22,
+      size: 9.48,
+      bold: true,
+      align: "left",
+    }));
+    // The mask covers the reference's whole heading -- glyphs measured at
+    // 38.28..258.68 across and 114.31..123.79 down -- so no "6010C" survives
+    // beneath it, and stops short of the letterhead above (ending at 102.4)
+    // and of the metals table's top rule below (starting at 127.08).
+    const mask = plan[3].whiteouts.find((whiteout) =>
+      whiteout.x <= 38.28 && whiteout.x + whiteout.width >= 258.68
+      && whiteout.top <= 114.31 && whiteout.top + whiteout.height >= 123.79);
+    expect(mask).toBeDefined();
+    expect(mask.top).toBeGreaterThan(102.4);
+    expect(mask.top + mask.height).toBeLessThan(127.08);
+
+    const blob = await globalThis.docuAlignRakReportPdf.createRakReportPdf(
+      [sample],
+      templateOptions(),
+    );
+    const output = await PDFLib.PDFDocument.load(await blob.arrayBuffer());
+    const encoded = Buffer.from(heading, "latin1").toString("hex").toUpperCase();
+    expect(pageOperators(output, 3)).toContain(`<${encoded}> Tj`);
+  });
+
   it("never leaves the reference sample's photographs on a report without its own", async () => {
     const [sample] = await sampleReports();
     // The exact production failure: everything else maps, but the photographs
